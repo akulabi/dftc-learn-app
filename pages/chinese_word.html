@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>詞語卡練習</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      background-color: #FAF8F5;
+      color: #18181B;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    input {
+      user-select: text;
+    }
+
+    /* 全螢幕大字動態縮放 */
+    .giant-word {
+      font-size: clamp(4.25rem, 20vw, 8.75rem);
+      line-height: 1.18;
+      letter-spacing: 0.04em;
+    }
+
+    /* 詞語切換向上滑入動畫 */
+    @keyframes slideUpFade {
+      0% {
+        opacity: 0;
+        transform: translateY(26px) scale(0.97);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .word-enter {
+      animation: slideUpFade 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 正在發音的音波微動 */
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+    .speaking-pulse {
+      animation: pulseRing 0.9s ease-in-out infinite;
+    }
+
+    /* 安全區域內距 */
+    .safe-top {
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="h-[100dvh] w-full overflow-hidden bg-[#FAF8F5] text-zinc-900">
+
+  <!-- ==========================================
+       畫面一：極簡單字輸入畫面
+       ========================================== -->
+  <section id="inputScreen" class="h-[100dvh] w-full flex flex-col justify-between items-center px-6 safe-top safe-bottom">
+    <!-- 頂部語言切換 -->
+    <div class="w-full flex justify-center pt-2">
+      <div class="inline-flex rounded-full bg-stone-200/80 p-1" role="group" aria-label="語音選擇">
+        <button type="button" id="langHkBtn" onclick="setDialect('zh-HK')"
+          class="min-h-[40px] px-5 rounded-full text-sm font-bold transition-all bg-white text-amber-700 shadow-xs cursor-pointer">
+          廣東話
+        </button>
+        <button type="button" id="langTwBtn" onclick="setDialect('zh-TW')"
+          class="min-h-[40px] px-5 rounded-full text-sm font-bold transition-all text-zinc-500 hover:text-zinc-800 cursor-pointer">
+          國語
+        </button>
+      </div>
+    </div>
+
+    <!-- 中央大單字輸入框與確定鍵 -->
+    <div class="w-full max-w-xs flex flex-col items-center gap-6 my-auto">
+      <h1 class="text-3xl sm:text-4xl font-black tracking-widest text-zinc-900">
+        詞語卡練習
+      </h1>
+
+      <input
+        type="text"
+        id="charInput"
+        maxlength="2"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        placeholder="輸入單字"
+        aria-label="輸入單字"
+        class="w-44 h-44 sm:w-48 sm:h-48 text-center text-7xl sm:text-8xl font-black bg-white text-zinc-900 border-2 border-stone-300 rounded-[2rem] shadow-sm focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15 outline-none transition-all placeholder:text-2xl placeholder:font-bold placeholder:text-stone-400"
+      />
+
+      <button
+        type="button"
+        id="confirmBtn"
+        onclick="handleConfirm()"
+        class="w-full min-h-[60px] rounded-2xl bg-amber-600 hover:bg-amber-700 active:scale-[0.97] text-white text-2xl font-bold tracking-widest shadow-md transition-all cursor-pointer">
+        確定
+      </button>
+    </div>
+
+    <!-- 底部留白保持視覺平衡 -->
+    <div class="h-6"></div>
+  </section>
+
+  <!-- ==========================================
+       畫面二：手機全螢幕大字詞語卡
+       ========================================== -->
+  <section id="flashcardScreen" class="hidden fixed inset-0 z-50 h-[100dvh] w-full bg-white flex flex-col justify-between safe-top safe-bottom">
+    <!-- 頂部控制列：進度、重讀、關閉 -->
+    <header class="w-full px-5 pt-2 pb-2 flex items-center justify-between z-20">
+      <!-- 左側進度與重讀按鈕 -->
+      <div class="flex items-center gap-2.5">
+        <span id="progressPill" class="px-3.5 py-1.5 rounded-full bg-stone-100 text-zinc-700 font-bold text-base tracking-wide">
+          1 / 12
+        </span>
+
+        <button
+          type="button"
+          id="replayBtn"
+          onclick="replayCurrentWord(event)"
+          aria-label="重讀"
+          class="min-w-[48px] min-h-[48px] px-3.5 rounded-full bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-700 font-bold text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+          <svg id="speakerIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd" />
+          </svg>
+          <span>重讀</span>
+        </button>
+      </div>
+
+      <!-- 右上角關閉按鈕（按關閉才返回輸入單字） -->
+      <button
+        type="button"
+        id="closeCardBtn"
+        onclick="closeFlashcardMode(event)"
+        aria-label="關閉"
+        class="min-w-[52px] min-h-[52px] px-4 rounded-full bg-stone-100 hover:bg-stone-200 active:scale-95 text-zinc-800 font-bold text-base flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+        </svg>
+        <span>關閉</span>
+      </button>
+    </header>
+
+    <!-- 中央可點按全螢幕詞語卡區域 -->
+    <main
+      id="tapCardArea"
+      onclick="handleCardTap()"
+      role="button"
+      tabindex="0"
+      aria-label="下一個詞語"
+      class="flex-1 w-full flex flex-col items-center justify-center px-6 cursor-pointer active:bg-amber-50/40 transition-colors relative overflow-hidden">
+
+      <!-- 載入中極簡旋轉圈 -->
+      <div id="loadingSpinner" class="hidden flex flex-col items-center justify-center">
+        <div class="w-14 h-14 border-4 border-stone-200 border-t-amber-600 rounded-full animate-spin"></div>
+      </div>
+
+      <!-- 大字詞語顯示 -->
+      <div id="wordDisplayWrapper" class="w-full flex flex-col items-center justify-center text-center">
+        <div id="giantWordText" class="giant-word font-black text-zinc-900 break-keep">
+          學習
+        </div>
+
+        <!-- 讀完最後一詞時的簡潔完成徽章 -->
+        <div id="completedBadge" class="hidden mt-8 px-4 py-1.5 rounded-full bg-amber-100 text-amber-800 text-sm font-bold">
+          已讀完 · 再按重新開始
+        </div>
+      </div>
+    </main>
+
+    <!-- 底部極簡進度條 -->
+    <footer class="w-full px-6 pb-2">
+      <div class="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden">
+        <div id="progressBarFill" class="h-full bg-amber-600 rounded-full transition-all duration-300" style="width: 8.33%;"></div>
+      </div>
+    </footer>
+  </section>
+
+  <script>
+    // ==========================================
+    // 1. 內建常用單字極速詞庫（零延遲回應 + 離線備援）
+    // ==========================================
+    const BUILTIN_WORDS = {
+      '學': ['學習', '學校', '學生', '同學', '大學', '科學', '數學', '放學', '學問', '獎學金', '學以致用', '勤學苦練'],
+      '水': ['飲水', '水果', '海水', '雨水', '山水', '水杯', '游水', '水平', '自來水', '水落石出', '山明水秀', '飲水思源'],
+      '心': ['開心', '小心', '愛心', '關心', '信心', '專心', '熱心', '點心', '好奇心', '心曠神怡', '一心一意', '將心比心'],
+      '天': ['天空', '今天', '明天', '天氣', '春天', '夏天', '秋天', '冬天', '天文台', '天馬行空', '海闊天空', '天真爛漫'],
+      '明': ['明天', '明白', '光明', '聰明', '發明', '說明', '明月', '文明', '明信片', '明察秋毫', '光明磊落', '柳暗花明'],
+      '發': ['發現', '發明', '出發', '發展', '發生', '發音', '發揮', '發達', '發電機', '發奮圖強', '百發百中', '煥發精神'],
+      '樂': ['快樂', '音樂', '樂園', '樂趣', '樂觀', '歡樂', '娛樂', '樂器', '交響樂', '助人為樂', '樂此不疲', '安居樂業'],
+      '書': ['讀書', '書包', '書本', '書法', '書店', '書桌', '看書', '秘書', '圖書館', '博覽群書', '書聲琅琅', '奮筆疾書'],
+      '大': ['大家', '大人', '大小', '大海', '大象', '長大', '偉大', '大風', '大自然', '大公無私', '光明正大', '博大精深'],
+      '風': ['大風', '風景', '春風', '風箏', '颱風', '風格', '風俗', '微風', '暴風雨', '風和日麗', '一帆風順', '風雨同舟'],
+      '人': ['大人', '好人', '家人', '朋友', '人們', '主人', '病人', '工人', '主持人', '助人為樂', '引人入勝', '人山人海'],
+      '山': ['高山', '山水', '爬山', '火山', '山坡', '山洞', '江山', '名山', '五指山', '山明水秀', '人山人海', '愚公移山'],
+      '日': ['今日', '明日', '生日', '日出', '日落', '日記', '節日', '假日', '向日葵', '風和日麗', '日新月異', '蒸蒸日上'],
+      '月': ['月亮', '月光', '明月', '歲月', '正月', '滿月', '新月', '賞月', '半個月', '日新月異', '花好月圓', '披星戴月'],
+      '花': ['鮮花', '花朵', '花園', '開花', '花草', '蓮花', '雪花', '浪花', '太陽花', '錦上添花', '百花齊放', '鳥語花香']
+    };
+
+    // ==========================================
+    // 2. 狀態管理
+    // ==========================================
+    let currentDialect = 'zh-HK'; // 'zh-HK' 廣東話 | 'zh-TW' 國語
+    let currentChar = '';
+    let wordList = [];
+    let currentIndex = 0;
+    let isLoading = false;
+    let isFinished = false;
+    let availableVoices = [];
+
+    // 觸控滑動偵測變數
+    let touchStartY = 0;
+    let touchStartX = 0;
+
+    // ==========================================
+    // 3. 初始化與事件綁定
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initVoices();
+
+      const inputEl = document.getElementById('charInput');
+      inputEl.focus();
+
+      // 支援按 Enter 鍵直接確定
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleConfirm();
+        }
+      });
+
+      // 全螢幕模式下支援鍵盤方向鍵 / 空白鍵切換下一個詞語，Esc 關閉
+      window.addEventListener('keydown', (e) => {
+        const isFlashcardOpen = !document.getElementById('flashcardScreen').classList.contains('hidden');
+        if (!isFlashcardOpen) return;
+
+        if (e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          handleCardTap();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeFlashcardMode();
+        }
+      });
+
+      // 支援向上滑動切換下一個詞語
+      const tapArea = document.getElementById('tapCardArea');
+      tapArea.addEventListener('touchstart', (e) => {
+        touchStartY = e.changedTouches[0].screenY;
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+
+      tapArea.addEventListener('touchend', (e) => {
+        const deltaY = touchStartY - e.changedTouches[0].screenY;
+        const deltaX = Math.abs(touchStartX - e.changedTouches[0].screenX);
+        // 向上滑動超過 45px 視為切換下一張
+        if (deltaY > 45 && deltaY > deltaX) {
+          e.preventDefault();
+          handleCardTap();
+        }
+      });
+    });
+
+    function initVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const load = () => {
+        availableVoices = window.speechSynthesis.getVoices();
+      };
+      load();
+      window.speechSynthesis.onvoiceschanged = load;
+    }
+
+    function setDialect(dialect) {
+      currentDialect = dialect;
+      const hkBtn = document.getElementById('langHkBtn');
+      const twBtn = document.getElementById('langTwBtn');
+
+      if (dialect === 'zh-HK') {
+        hkBtn.className = 'min-h-[40px] px-5 rounded-full text-sm font-bold transition-all bg-white text-amber-700 shadow-xs cursor-pointer';
+        twBtn.className = 'min-h-[40px] px-5 rounded-full text-sm font-bold transition-all text-zinc-500 hover:text-zinc-800 cursor-pointer';
+      } else {
+        twBtn.className = 'min-h-[40px] px-5 rounded-full text-sm font-bold transition-all bg-white text-amber-700 shadow-xs cursor-pointer';
+        hkBtn.className = 'min-h-[40px] px-5 rounded-full text-sm font-bold transition-all text-zinc-500 hover:text-zinc-800 cursor-pointer';
+      }
+    }
+
+    // ==========================================
+    // 4. 確認輸入並進入全螢幕詞語卡模式
+    // ==========================================
+    async function handleConfirm() {
+      const inputEl = document.getElementById('charInput');
+      const raw = inputEl.value.trim();
+
+      if (!raw) {
+        inputEl.focus();
+        return;
+      }
+
+      // 提取單一中文字（若輸入英文則保留首字）
+      const cjkMatch = raw.match(/[\u4e00-\u9fa5]/);
+      const singleChar = cjkMatch ? cjkMatch[0] : raw.charAt(0);
+      inputEl.value = singleChar;
+      currentChar = singleChar;
+
+      // 切換至全螢幕畫面
+      openFlashcardScreen();
+
+      // 檢查內建詞庫或透過 Gemini API 生成詞語組合
+      if (BUILTIN_WORDS[singleChar]) {
+        wordList = BUILTIN_WORDS[singleChar];
+        currentIndex = 0;
+        isFinished = false;
+        showCardAtIndex(0, true);
+      } else {
+        setCardLoading(true);
+        try {
+          const generated = await fetchWordCombinations(singleChar);
+          BUILTIN_WORDS[singleChar] = generated;
+          wordList = generated;
+        } catch (err) {
+          // 離線或異常時的安全備援
+          wordList = [`${singleChar}字`, `學${singleChar}`];
+        }
+        setCardLoading(false);
+        currentIndex = 0;
+        isFinished = false;
+        showCardAtIndex(0, true);
+      }
+    }
+
+    function openFlashcardScreen() {
+      document.getElementById('inputScreen').classList.add('hidden');
+      document.getElementById('flashcardScreen').classList.remove('hidden');
+      document.getElementById('charInput').blur();
+    }
+
+    // 唯有按下「關閉」按鈕才返回輸入單字畫面
+    function closeFlashcardMode(event) {
+      if (event) event.stopPropagation();
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+
+      isLoading = false;
+      isFinished = false;
+      document.getElementById('flashcardScreen').classList.add('hidden');
+      document.getElementById('inputScreen').classList.remove('hidden');
+
+      const inputEl = document.getElementById('charInput');
+      inputEl.value = '';
+      setTimeout(() => inputEl.focus(), 60);
+    }
+
+    // ==========================================
+    // 5. Gemini API 生成詞語組合
+    // ==========================================
+    async function fetchWordCombinations(targetChar) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [
+          {
+            parts: [{ text: `請列出 12 個包含「${targetChar}」字的常用繁體中文詞語組合（由二字詞語、三字詞語到四字成語順序排列），只需返回詞語字串陣列。` }]
+          }
+        ],
+        systemInstruction: {
+          parts: [{
+            text: "你是一位香港及台灣繁體中文教師。請根據單字生成 12 個最常見且包含該單字的繁體中文詞語，由淺入深排列。僅輸出 JSON 字串陣列。"
+          }]
+        },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            items: { type: "STRING" }
+          }
+        }
+      };
+
+      const delays = [1000, 2000];
+      for (let i = 0; i <= delays.length; i++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) throw new Error('API Error');
+
+          const data = await response.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          const parsed = JSON.parse(text);
+
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            // 確保詞語乾淨無多餘空白
+            return parsed.map(w => String(w).trim()).filter(Boolean);
+          }
+          throw new Error('Invalid format');
+        } catch (e) {
+          if (i < delays.length) {
+            await new Promise(r => setTimeout(r, delays[i]));
+          } else {
+            throw e;
+          }
+        }
+      }
+    }
+
+    // ==========================================
+    // 6. 詞語卡切換與點擊朗讀下一個
+    // ==========================================
+    function setCardLoading(loading) {
+      isLoading = loading;
+      const spinner = document.getElementById('loadingSpinner');
+      const wrapper = document.getElementById('wordDisplayWrapper');
+      const progressPill = document.getElementById('progressPill');
+
+      if (loading) {
+        spinner.classList.remove('hidden');
+        wrapper.classList.add('hidden');
+        progressPill.textContent = '...';
+      } else {
+        spinner.classList.add('hidden');
+        wrapper.classList.remove('hidden');
+      }
+    }
+
+    // 點按詞語卡：讀下一個詞語
+    function handleCardTap() {
+      if (isLoading || wordList.length === 0) return;
+
+      if (isFinished) {
+        // 已讀完最後一詞，再按從第 1 個重新開始
+        isFinished = false;
+        currentIndex = 0;
+        showCardAtIndex(0, true);
+        return;
+      }
+
+      if (currentIndex + 1 < wordList.length) {
+        currentIndex += 1;
+        showCardAtIndex(currentIndex, true);
+      } else {
+        // 已到達最後一個詞語
+        isFinished = true;
+        document.getElementById('completedBadge').classList.remove('hidden');
+        speakWord(wordList[currentIndex]);
+      }
+    }
+
+    function replayCurrentWord(event) {
+      if (event) event.stopPropagation();
+      if (isLoading || wordList.length === 0) return;
+      speakWord(wordList[currentIndex]);
+    }
+
+    function showCardAtIndex(index, autoSpeak) {
+      const word = wordList[index];
+      const total = wordList.length;
+
+      // 更新頂部進度與底部進度條
+      document.getElementById('progressPill').textContent = `${index + 1} / ${total}`;
+      const pct = ((index + 1) / total) * 100;
+      document.getElementById('progressBarFill').style.width = `${pct}%`;
+
+      // 控制完成徽章顯示
+      const badge = document.getElementById('completedBadge');
+      if (index === total - 1) {
+        badge.classList.remove('hidden');
+        isFinished = true;
+      } else {
+        badge.classList.add('hidden');
+        isFinished = false;
+      }
+
+      // 更新大字顯示並觸發滑入動畫
+      const wordEl = document.getElementById('giantWordText');
+      wordEl.classList.remove('word-enter');
+      void wordEl.offsetWidth; // 強制重繪以重新觸發動畫
+      wordEl.innerHTML = formatHighlightedWord(word, currentChar);
+      wordEl.classList.add('word-enter');
+
+      if (autoSpeak) {
+        speakWord(word);
+      }
+    }
+
+    function formatHighlightedWord(word, targetChar) {
+      const escapedWord = escapeHtml(word);
+      const escapedTarget = escapeHtml(targetChar);
+      if (!escapedTarget) return escapedWord;
+      return escapedWord.split(escapedTarget).join(
+        `<span class="text-amber-600">${escapedTarget}</span>`
+      );
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // ==========================================
+    // 7. Web Speech API 語音朗讀
+    // ==========================================
+    function getBestVoice(langCode) {
+      if (!availableVoices || availableVoices.length === 0) {
+        availableVoices = window.speechSynthesis.getVoices();
+      }
+      let voice = availableVoices.find(v => v.lang.toLowerCase() === langCode.toLowerCase());
+      if (voice) return voice;
+
+      if (langCode === 'zh-HK') {
+        voice = availableVoices.find(v =>
+          v.lang.toLowerCase().includes('hk') ||
+          v.name.toLowerCase().includes('cantonese') ||
+          v.name.includes('粵') ||
+          v.name.includes('香港')
+        );
+        if (voice) return voice;
+      }
+
+      return availableVoices.find(v => v.lang.toLowerCase().startsWith('zh')) || null;
+    }
+
+    function speakWord(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = currentDialect;
+      utterance.rate = 0.95;
+
+      const voice = getBestVoice(currentDialect);
+      if (voice) {
+        utterance.voice = voice;
+      }
+
+      const speakerIcon = document.getElementById('speakerIcon');
+      utterance.onstart = () => {
+        speakerIcon.classList.add('speaking-pulse');
+      };
+      utterance.onend = () => {
+        speakerIcon.classList.remove('speaking-pulse');
+      };
+      utterance.onerror = () => {
+        speakerIcon.classList.remove('speaking-pulse');
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+  </script>
+</body>
+</html>
