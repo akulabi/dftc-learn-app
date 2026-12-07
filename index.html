@@ -68,7 +68,7 @@
             { id: '1', title: 'Chinese Speaking', file: 'chinese_speaking.html', icon: 'fa-comments', color: 'bg-rose-500 text-white' },
             { id: '2', title: 'Chinese Writing', file: 'chinese_writing.html', icon: 'fa-pen', color: 'bg-amber-500 text-white' },
             { id: '3', title: 'Chinese Paragraph', file: 'chinese_paragraph.html', icon: 'fa-paperclip', color: 'bg-pink-500 text-white' },
-            { id: '4', title: 'Chinese Word', file: 'chinese_word.html', icon: 'fa-font', color: 'bg-sky-500 text-white' },
+            { id: '4', title: 'Chinese Word', file: 'https://share.gemini.google/rhVxR9Tu0TxM', icon: 'fa-font', color: 'bg-sky-500 text-white' },
             { id: '5', title: 'English Spelling', file: 'english_spelling.html', icon: 'fa-spell-check', color: 'bg-indigo-500 text-white' },
             { id: '6', title: 'Phonics Keyboard', file: 'phonics.html', icon: 'fa-keyboard', color: 'bg-teal-500 text-white' },
             { id: '7', title: 'Picture Matching', file: 'word_flip.html', icon: 'fa-sticky-note', color: 'bg-amber-500 text-white' },
@@ -112,7 +112,9 @@
             }
 
             filteredPages.forEach(page => {
-                const fullPath = `pages/${page.file}`;
+                const fullPath = page.file.startsWith("http")
+  ? page.file
+  : `pages/${page.file}`;
                 const link = document.createElement('a');
 
                 link.href = fullPath;
