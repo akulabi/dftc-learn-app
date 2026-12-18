@@ -556,4 +556,379 @@
           osc.stop(now + idx * 0.07 + 0.2);
         });
       }
-      play
+      playError() {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.setValueAtTime(170, now + 0.1);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+    }
+
+    const sfx = new SoundEffects();
+
+    function toggleSound() {
+      sfx.enabled = !sfx.enabled;
+      const icon = document.getElementById('sound-icon');
+      icon.className = sfx.enabled ? 'fas fa-volume-up text-sm md:text-base' : 'fas fa-volume-mute text-sm md:text-base text-rose-500';
+    }
+
+    const SHOP_ITEMS = [
+      { name: "熊公仔", emoji: "🧸" },
+      { name: "珍珠奶茶", emoji: "🧋" },
+      { name: "美味蛋糕", emoji: "🍰" },
+      { name: "智能機器人", emoji: "🤖" },
+      { name: "草莓雪糕", emoji: "🍦" },
+      { name: "彩色畫筆", emoji: "🎨" },
+      { name: "玩具火箭", emoji: "🚀" },
+      { name: "掌上遊戲機", emoji: "🎮" },
+      { name: "新鮮蘋果", emoji: "🍎" },
+      { name: "兒童滑板車", emoji: "🛴" },
+      { name: "遙控賽車", emoji: "🏎️" },
+      { name: "可愛漢堡包", emoji: "🍔" },
+      { name: "兒童手錶", emoji: "⌚" },
+      { name: "驚喜盲盒", emoji: "🎁" },
+      { name: "乒乓球拍", emoji: "🏓" }
+    ];
+
+    let playerName = "聰明小玩家";
+    let currentRound = 1;
+    const maxRounds = 5;
+    let targetPrice = 0;
+    let trayItems = [];
+    let totalAttempts = 0;
+    let dragData = null;
+    let usedItemIndices = [];
+
+    function startGame() {
+      const nameInput = document.getElementById('player-name').value.trim();
+      playerName = nameInput || "聰明小玩家";
+      currentRound = 1;
+      totalAttempts = 0;
+      usedItemIndices = [];
+
+      document.getElementById('screen-start').classList.add('hidden');
+      document.getElementById('screen-summary').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+      document.getElementById('btn-exit').classList.remove('hidden');
+
+      setupRound();
+    }
+
+    function setupRound() {
+      trayItems = [];
+      updateTrayUI();
+      hideFeedback();
+
+      targetPrice = Math.floor(Math.random() * 100) + 1;
+      document.getElementById('target-price').textContent = `$${targetPrice}`;
+
+      let randomIndex;
+      do {
+        randomIndex = Math.floor(Math.random() * SHOP_ITEMS.length);
+      } while (usedItemIndices.includes(randomIndex) && usedItemIndices.length < SHOP_ITEMS.length);
+      
+      usedItemIndices.push(randomIndex);
+      const currentItem = SHOP_ITEMS[randomIndex];
+
+      document.getElementById('item-emoji').textContent = currentItem.emoji;
+      document.getElementById('item-name').textContent = currentItem.name;
+      document.getElementById('item-number').textContent = currentRound;
+      document.getElementById('item-number-mobile').textContent = currentRound;
+      document.getElementById('attempt-counter').textContent = totalAttempts;
+
+      renderRoundDots();
+    }
+
+    function renderRoundDots() {
+      const dotsContainer = document.getElementById('round-dots');
+      dotsContainer.innerHTML = '';
+      for (let i = 1; i <= maxRounds; i++) {
+        const dot = document.createElement('div');
+        if (i < currentRound) {
+          dot.className = 'w-4 h-4 md:w-5 md:h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[9px] md:text-[10px] font-bold';
+          dot.innerHTML = '<i class="fas fa-check"></i>';
+        } else if (i === currentRound) {
+          dot.className = 'w-4 h-4 md:w-5 md:h-5 rounded-full bg-amber-500 text-white flex items-center justify-center text-[9px] md:text-[10px] font-black ring-2 ring-amber-300';
+          dot.textContent = i;
+        } else {
+          dot.className = 'w-4 h-4 md:w-5 md:h-5 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center text-[9px] md:text-[10px] font-bold';
+          dot.textContent = i;
+        }
+        dotsContainer.appendChild(dot);
+      }
+    }
+
+    function addMoney(denom) {
+      trayItems.push(denom);
+      sfx.playCoin();
+      updateTrayUI();
+      hideFeedback();
+    }
+
+    function removeMoney(index) {
+      if (index >= 0 && index < trayItems.length) {
+        trayItems.splice(index, 1);
+        sfx.playRemove();
+        updateTrayUI();
+        hideFeedback();
+      }
+    }
+
+    function clearTray() {
+      if (trayItems.length > 0) {
+        trayItems = [];
+        sfx.playRemove();
+        updateTrayUI();
+        hideFeedback();
+      }
+    }
+
+    function calculateTraySum() {
+      return trayItems.reduce((acc, val) => acc + val, 0);
+    }
+
+    function updateTrayUI() {
+      const trayContainer = document.getElementById('tray');
+      const emptyHint = document.getElementById('tray-empty-hint');
+
+      trayContainer.querySelectorAll('.tray-rendered-item').forEach(el => el.remove());
+
+      if (trayItems.length === 0) {
+        emptyHint.classList.remove('hidden');
+      } else {
+        emptyHint.classList.add('hidden');
+        trayItems.forEach((denom, index) => {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'tray-rendered-item money-item cursor-grab active:cursor-grabbing';
+          wrapper.setAttribute('draggable', 'true');
+          
+          wrapper.ondragstart = (e) => {
+            dragData = { source: 'tray', denom: denom, index: index };
+            e.dataTransfer.setData('text/plain', JSON.stringify(dragData));
+          };
+
+          wrapper.onclick = (e) => {
+            e.stopPropagation();
+            removeMoney(index);
+          };
+          
+          wrapper.innerHTML = createMoneySVG(denom);
+          trayContainer.appendChild(wrapper);
+        });
+      }
+    }
+
+    function createMoneySVG(denom) {
+      switch (denom) {
+        case 1:
+          return `<div class="coin-1 flex items-center justify-center text-slate-700 font-black text-xs flex-shrink-0" title="點擊或拖走拿走">$1</div>`;
+        case 2:
+          return `<div class="coin-2 flex items-center justify-center text-slate-800 font-black text-xs flex-shrink-0" title="點擊或拖走拿走">$2</div>`;
+        case 5:
+          return `<div class="coin-5 flex items-center justify-center text-slate-800 font-black text-xs flex-shrink-0" title="點擊或拖走拿走">$5</div>`;
+        case 10:
+          return `<div class="coin-10 flex-shrink-0" title="點擊或拖走拿走"><div class="coin-10-inner flex items-center justify-center text-amber-900 font-black text-[10px]">$10</div></div>`;
+        case 20:
+          return `<div class="note-20 flex flex-col justify-between p-1 text-white font-black scale-95 flex-shrink-0" title="點擊或拖走拿走">
+                    <div class="flex justify-between text-[8px]"><span>HKD</span><span>20</span></div>
+                    <div class="text-center text-xs md:text-sm font-bold">$20</div>
+                  </div>`;
+        case 50:
+          return `<div class="note-50 flex flex-col justify-between p-1 text-white font-black scale-95 flex-shrink-0" title="點擊或拖走拿走">
+                    <div class="flex justify-between text-[8px]"><span>HKD</span><span>50</span></div>
+                    <div class="text-center text-xs md:text-sm font-bold">$50</div>
+                  </div>`;
+        default: return '';
+      }
+    }
+
+    function handleDragStart(e, denom) {
+      dragData = { source: 'wallet', denom: denom };
+      e.dataTransfer.setData('text/plain', JSON.stringify(dragData));
+    }
+
+    function allowDrop(e) { 
+      e.preventDefault(); 
+      document.getElementById('tray').classList.add('drag-over');
+    }
+
+    function handleDragLeave(e) {
+      document.getElementById('tray').classList.remove('drag-over');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById('tray').classList.remove('drag-over');
+      
+      if (!dragData) {
+        try {
+          const raw = e.dataTransfer.getData('text/plain');
+          if (raw) dragData = JSON.parse(raw);
+        } catch (err) {}
+      }
+
+      if (dragData && dragData.source === 'wallet') {
+        addMoney(dragData.denom);
+      }
+      dragData = null;
+    }
+
+    document.body.ondragover = (e) => e.preventDefault();
+    document.body.ondrop = (e) => {
+      e.preventDefault();
+      const tray = document.getElementById('tray');
+      if (dragData && dragData.source === 'tray' && !tray.contains(e.target)) {
+        removeMoney(dragData.index);
+      }
+      dragData = null;
+    };
+
+    function submitPayment() {
+      const currentSum = calculateTraySum();
+      totalAttempts++;
+      document.getElementById('attempt-counter').textContent = totalAttempts;
+
+      if (currentSum === targetPrice) {
+        sfx.playSuccess();
+        triggerConfetti();
+        showFeedback("success", `🎉 正確！你剛好付了 $${targetPrice}！太棒了！`);
+
+        setTimeout(() => {
+          if (currentRound < maxRounds) {
+            currentRound++;
+            setupRound();
+          } else {
+            finishGame();
+          }
+        }, 1500);
+
+      } else if (currentSum > targetPrice) {
+        sfx.playError();
+        showFeedback("error", `給太多錢了！請拿走一些硬幣或紙幣再試試。`);
+      } else {
+        sfx.playError();
+        showFeedback("warning", `錢不夠喔！請再多付一點金額。`);
+      }
+    }
+
+    function showFeedback(type, text) {
+      const banner = document.getElementById('feedback-banner');
+      const icon = document.getElementById('feedback-icon');
+      const textEl = document.getElementById('feedback-text');
+
+      banner.classList.remove('hidden', 'bg-emerald-100', 'border-emerald-300', 'text-emerald-800', 
+                              'bg-rose-100', 'border-rose-300', 'text-rose-800', 
+                              'bg-amber-100', 'border-amber-300', 'text-amber-800');
+
+      if (type === 'success') {
+        banner.classList.add('bg-emerald-100', 'border-emerald-300', 'text-emerald-800');
+        icon.className = 'fas fa-star text-amber-500 text-base md:text-xl';
+      } else if (type === 'error') {
+        banner.classList.add('bg-rose-100', 'border-rose-300', 'text-rose-800');
+        icon.className = 'fas fa-arrow-down text-rose-500 text-base md:text-xl';
+      } else {
+        banner.classList.add('bg-amber-100', 'border-amber-300', 'text-amber-800');
+        icon.className = 'fas fa-arrow-up text-amber-600 text-base md:text-xl';
+      }
+
+      textEl.textContent = text;
+    }
+
+    function hideFeedback() {
+      document.getElementById('feedback-banner').classList.add('hidden');
+    }
+
+    function triggerConfetti() {
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+      }
+    }
+
+    function finishGame() {
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('btn-exit').classList.add('hidden');
+      document.getElementById('screen-summary').classList.remove('hidden');
+
+      document.getElementById('summary-name').textContent = playerName;
+      document.getElementById('summary-attempts').textContent = totalAttempts;
+
+      saveToLeaderboard(playerName, totalAttempts);
+    }
+
+    function saveToLeaderboard(name, attempts) {
+      let leaderboard = JSON.parse(localStorage.getItem('hkd_money_leaderboard') || '[]');
+      leaderboard.push({ name: name, attempts: attempts });
+      leaderboard.sort((a, b) => a.attempts - b.attempts);
+      leaderboard = leaderboard.slice(0, 10);
+      localStorage.setItem('hkd_money_leaderboard', JSON.stringify(leaderboard));
+    }
+
+    function openLeaderboard() {
+      const tbody = document.getElementById('leaderboard-rows');
+      tbody.innerHTML = '';
+
+      const leaderboard = JSON.parse(localStorage.getItem('hkd_money_leaderboard') || '[]');
+
+      if (leaderboard.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="p-3 text-center text-slate-400 font-semibold">尚無紀錄，快來挑戰第一個吧！</td></tr>`;
+      } else {
+        leaderboard.forEach((entry, idx) => {
+          const tr = document.createElement('tr');
+          let rankBadge = `${idx + 1}`;
+          if (idx === 0) rankBadge = '🥇';
+          else if (idx === 1) rankBadge = '🥈';
+          else if (idx === 2) rankBadge = '🥉';
+
+          tr.innerHTML = `
+            <td class="p-2 text-center text-sm">${rankBadge}</td>
+            <td class="p-2 font-bold">${escapeHtml(entry.name)}</td>
+            <td class="p-2 text-center text-purple-700 font-black">${entry.attempts} 次</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById('modal-leaderboard').classList.remove('hidden');
+    }
+
+    function closeLeaderboard() {
+      document.getElementById('modal-leaderboard').classList.add('hidden');
+    }
+
+    function clearLeaderboard() {
+      localStorage.removeItem('hkd_money_leaderboard');
+      openLeaderboard();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function confirmExit() {
+      document.getElementById('modal-exit').classList.remove('hidden');
+    }
+
+    function closeExitModal() {
+      document.getElementById('modal-exit').classList.add('hidden');
+    }
+
+    function exitToHome() {
+      closeExitModal();
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('screen-summary').classList.add('hidden');
+      document.getElementById('btn-exit').classList.add('hidden');
+      document.getElementById('screen-start').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
