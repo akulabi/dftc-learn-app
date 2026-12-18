@@ -132,7 +132,7 @@
 
     /* HKD $20 Blue Note */
     .note-20 {
-      width: 86px;
+      width: 96px;
       height: 46px;
       border-radius: 6px;
       background: linear-gradient(135deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%);
@@ -143,7 +143,7 @@
 
     /* HKD $50 Green Note */
     .note-50 {
-      width: 92px;
+      width: 102px;
       height: 48px;
       border-radius: 6px;
       background: linear-gradient(135deg, #4ade80 0%, #16a34a 60%, #15803d 100%);
@@ -348,68 +348,74 @@
           <span id="feedback-text"></span>
         </div>
 
-        <!-- HKD Currency Selector Tray -->
+        <!-- HKD Currency Selector Tray (2 rows on mobile so all 6 fit clearly) -->
         <div class="bg-white/95 backdrop-blur rounded-2xl p-2 md:p-3 shadow-md border-2 border-amber-100 flex-none">
-          <div class="flex items-center justify-start md:justify-around gap-2.5 md:gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <div class="flex flex-col md:flex-row items-center justify-center md:justify-around gap-2">
             
-            <!-- HKD $1 -->
-            <div onpointerdown="startMoneyDrag(event, 'wallet', 1)" class="money-item flex flex-col items-center flex-shrink-0">
-              <div class="coin-1 flex items-center justify-center text-slate-700 font-black text-xs md:text-sm pointer-events-none">
-                $1
-              </div>
-              <span class="text-[10px] font-black text-slate-600 mt-0.5 pointer-events-none">$1</span>
-            </div>
-
-            <!-- HKD $2 -->
-            <div onpointerdown="startMoneyDrag(event, 'wallet', 2)" class="money-item flex flex-col items-center flex-shrink-0">
-              <div class="coin-2 flex items-center justify-center text-slate-800 font-black text-sm md:text-base pointer-events-none">
-                $2
-              </div>
-              <span class="text-[10px] font-black text-slate-600 mt-0.5 pointer-events-none">$2</span>
-            </div>
-
-            <!-- HKD $5 -->
-            <div onpointerdown="startMoneyDrag(event, 'wallet', 5)" class="money-item flex flex-col items-center flex-shrink-0">
-              <div class="coin-5 flex items-center justify-center text-slate-800 font-black text-sm md:text-base pointer-events-none">
-                $5
-              </div>
-              <span class="text-[10px] font-black text-slate-600 mt-0.5 pointer-events-none">$5</span>
-            </div>
-
-            <!-- HKD $10 -->
-            <div onpointerdown="startMoneyDrag(event, 'wallet', 10)" class="money-item flex flex-col items-center flex-shrink-0">
-              <div class="coin-10 pointer-events-none">
-                <div class="coin-10-inner flex items-center justify-center text-amber-900 font-black text-[10px] md:text-xs">
-                  $10
+            <!-- Row 1 on Mobile: Coins ($1, $2, $5, $10) -->
+            <div class="w-full md:w-auto flex items-center justify-around gap-2 md:gap-4">
+              <!-- HKD $1 -->
+              <div onpointerdown="startMoneyDrag(event, 'wallet', 1)" class="money-item flex flex-col items-center flex-shrink-0">
+                <div class="coin-1 flex items-center justify-center text-slate-700 font-black text-xs md:text-sm pointer-events-none">
+                  $1
                 </div>
+                <span class="text-[10px] font-black text-slate-600 mt-0.5 pointer-events-none">$1</span>
               </div>
-              <span class="text-[10px] font-black text-slate-600 mt-0.5 pointer-events-none">$10</span>
+
+              <!-- HKD $2 -->
+              <div onpointerdown="startMoneyDrag(event, 'wallet', 2)" class="money-item flex flex-col items-center flex-shrink-0">
+                <div class="coin-2 flex items-center justify-center text-slate-800 font-black text-sm md:text-base pointer-events-none">
+                  $2
+                </div>
+                <span class="text-[10px] font-black text-slate-600 mt-0.5 pointer-events-none">$2</span>
+              </div>
+
+              <!-- HKD $5 -->
+              <div onpointerdown="startMoneyDrag(event, 'wallet', 5)" class="money-item flex flex-col items-center flex-shrink-0">
+                <div class="coin-5 flex items-center justify-center text-slate-800 font-black text-sm md:text-base pointer-events-none">
+                  $5
+                </div>
+                <span class="text-[10px] font-black text-slate-600 mt-0.5 pointer-events-none">$5</span>
+              </div>
+
+              <!-- HKD $10 -->
+              <div onpointerdown="startMoneyDrag(event, 'wallet', 10)" class="money-item flex flex-col items-center flex-shrink-0">
+                <div class="coin-10 pointer-events-none">
+                  <div class="coin-10-inner flex items-center justify-center text-amber-900 font-black text-[10px] md:text-xs">
+                    $10
+                  </div>
+                </div>
+                <span class="text-[10px] font-black text-slate-600 mt-0.5 pointer-events-none">$10</span>
+              </div>
             </div>
 
-            <!-- HKD $20 -->
-            <div onpointerdown="startMoneyDrag(event, 'wallet', 20)" class="money-item flex flex-col items-center flex-shrink-0">
-              <div class="note-20 flex flex-col justify-between p-1 text-white font-black pointer-events-none">
-                <div class="flex justify-between items-center text-[8px] md:text-[9px] opacity-80">
-                  <span>HKD</span>
-                  <span>20</span>
+            <!-- Row 2 on Mobile: Banknotes ($20, $50) -->
+            <div class="w-full md:w-auto flex items-center justify-center md:justify-around gap-4 md:gap-3">
+              <!-- HKD $20 -->
+              <div onpointerdown="startMoneyDrag(event, 'wallet', 20)" class="money-item flex flex-col items-center flex-shrink-0">
+                <div class="note-20 flex flex-col justify-between p-1 text-white font-black pointer-events-none">
+                  <div class="flex justify-between items-center text-[8px] md:text-[9px] opacity-80">
+                    <span>HKD</span>
+                    <span>20</span>
+                  </div>
+                  <div class="text-center text-sm md:text-base tracking-wider leading-none">$20</div>
+                  <div class="text-[7px] md:text-[8px] text-sky-100 opacity-75">香港貳拾元</div>
                 </div>
-                <div class="text-center text-sm md:text-base tracking-wider">$20</div>
-                <div class="text-[7px] md:text-[8px] text-sky-100 opacity-75">香港貳拾元</div>
+                <span class="text-[10px] font-black text-slate-600 mt-0.5 pointer-events-none">$20</span>
               </div>
-              <span class="text-[10px] font-black text-slate-600 mt-0.5 pointer-events-none">$20</span>
-            </div>
 
-            <!-- HKD $50 -->
-            <div onpointerdown="startMoneyDrag(event, 'wallet', 50)" class="money-item flex flex-col items-center flex-shrink-0">
-              <div class="note-50 flex flex-col justify-between p-1 text-white font-black pointer-events-none">
-                <div class="flex justify-between items-center text-[8px] md:text-[9px] opacity-80">
-                  <span>HKD</span>
-                  <span>50</span>
+              <!-- HKD $50 -->
+              <div onpointerdown="startMoneyDrag(event, 'wallet', 50)" class="money-item flex flex-col items-center flex-shrink-0">
+                <div class="note-50 flex flex-col justify-between p-1 text-white font-black pointer-events-none">
+                  <div class="flex justify-between items-center text-[8px] md:text-[9px] opacity-80">
+                    <span>HKD</span>
+                    <span>50</span>
+                  </div>
+                  <div class="text-center text-sm md:text-base tracking-wider leading-none">$50</div>
+                  <div class="text-[7px] md:text-[8px] text-emerald-100 opacity-75">香港伍拾元</div>
                 </div>
-                <div class="text-center text-sm md:text-base tracking-wider">$50</div>
-                <div class="text-[7px] md:text-[8px] text-emerald-100 opacity-75">香港伍拾元</div>
+                <span class="text-[10px] font-black text-slate-600 mt-0.5 pointer-events-none">$50</span>
               </div>
-              <span class="text-[10px] font-black text-slate-600 mt-0.5 pointer-events-none">$50</span>
             </div>
 
           </div>
@@ -761,7 +767,7 @@
     }
 
     function startMoneyDrag(e, source, denom, index = -1) {
-      if (e.button !== undefined && e.button !== 0) return; // Only left mouse / touch
+      if (e.button !== undefined && e.button !== 0) return;
       e.preventDefault();
 
       const startX = e.clientX;
@@ -785,7 +791,6 @@
       const dx = e.clientX - activeDrag.startX;
       const dy = e.clientY - activeDrag.startY;
 
-      // Start dragging once moved more than 6px (distinguishes drag from tap)
       if (!activeDrag.moved && Math.hypot(dx, dy) > 6) {
         activeDrag.moved = true;
         const ghost = document.createElement('div');
@@ -821,14 +826,12 @@
       }
 
       if (!activeDrag.moved) {
-        // Quick tap / click behavior
         if (activeDrag.source === 'wallet') {
           addMoney(activeDrag.denom);
         } else if (activeDrag.source === 'tray') {
           removeMoney(activeDrag.index);
         }
       } else {
-        // Drag-and-drop release behavior
         const overTray = isPointInTray(e.clientX, e.clientY);
         if (activeDrag.source === 'wallet' && overTray) {
           addMoney(activeDrag.denom);
